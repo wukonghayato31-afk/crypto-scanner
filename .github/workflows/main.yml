@@ -1,14 +1,33 @@
-name: Test Telegram
+name: Crypto Scanner
 
 on:
+  schedule:
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  test:
+  scan:
     runs-on: ubuntu-latest
     steps:
-      - name: Send test message
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run scanner
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: python scanner.py
+
+      - name: Save state
         run: |
-          curl -s -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_TOKEN }}/sendMessage" \
-            -d chat_id="${{ secrets.CHAT_ID }}" \
-            -d text="✅ බන් වැඩේ හරි! Bot එක වැඩ කරනවා."
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add state.json || true
+          git diff --cached --quiet || git commit -m "Update scanner state"
+          git push || true
